@@ -97,29 +97,38 @@ class GlideXpayClient {
         return sendRawPost(endpoint, jsonBody);
     }
 
-    private String sendRawPost(String endpoint, String jsonBody) throws Exception {
-        URL url = new URL(endpoint);
-        HttpURLConnection conn = (HttpURLConnection) url.openConnection();
-        conn.setRequestMethod("POST");
-        conn.setRequestProperty("Content-Type", "application/json");
-        conn.setDoOutput(true);
+    private String sendRawPost(String endpoint, String jsonBody) throws IOException {
+    URL url = new URL(endpoint);
+    HttpURLConnection conn = (HttpURLConnection) url.openConnection();
+    conn.setRequestMethod("POST");
+    conn.setRequestProperty("Content-Type", "application/json");
+    conn.setDoOutput(true);
 
-        try (OutputStream os = conn.getOutputStream()) {
-            os.write(jsonBody.getBytes(StandardCharsets.UTF_8));
-        }
-
-        int responseCode = conn.getResponseCode();
-        System.out.println("HTTP " + responseCode);
-
-        try (BufferedReader br = new BufferedReader(new InputStreamReader(conn.getInputStream(), StandardCharsets.UTF_8))) {
-            StringBuilder resp = new StringBuilder();
-            String line;
-            while ((line = br.readLine()) != null) {
-                resp.append(line.trim());
-            }
-            return resp.toString();
-        }
+    try (OutputStream os = conn.getOutputStream()) {
+        os.write(jsonBody.getBytes(StandardCharsets.UTF_8));
     }
+
+    int responseCode = conn.getResponseCode();
+    System.out.println("HTTP " + responseCode);
+
+    InputStream is;
+    if (responseCode >= 400) {
+        // Use error stream for 400/500 responses
+        is = conn.getErrorStream();
+    } else {
+        is = conn.getInputStream();
+    }
+
+    try (BufferedReader br = new BufferedReader(new InputStreamReader(is, StandardCharsets.UTF_8))) {
+        StringBuilder resp = new StringBuilder();
+        String line;
+        while ((line = br.readLine()) != null) {
+            resp.append(line.trim());
+        }
+        return resp.toString();
+    }
+}
+
 }
 
 /**
